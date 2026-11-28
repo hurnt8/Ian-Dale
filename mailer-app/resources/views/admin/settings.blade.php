@@ -67,7 +67,7 @@
                         <div class="col-md-6">
                             <label class="form-label">Emails par minute</label>
                             <input type="number" name="per_minute" value="{{ $perMinute }}" min="1" max="600" class="form-control">
-                            <div class="form-text">Un débit faible évite d'être classé en spam.</div>
+                            <div class="form-text">Un débit faible évite d'être classé en spam. Au-delà, les emails partent automatiquement les minutes suivantes (500 emails à 20/min ≈ 25 min).</div>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">Adresses max par liste</label>

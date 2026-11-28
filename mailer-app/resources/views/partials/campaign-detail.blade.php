@@ -7,6 +7,24 @@
     $responsesRoute = auth()->user()->isAdmin() ? 'admin.responses.index' : 'propet.responses.index';
 @endphp
 
+@if($campaign->status === \App\Enums\CampaignStatus::Sending && $stats['pending'] > 0)
+    @php
+        $perMinute = max(1, \App\Models\Setting::int('per_minute'));
+        $minutesLeft = (int) ceil($stats['pending'] / $perMinute);
+    @endphp
+    <div class="alert alert-info d-flex gap-2 align-items-start">
+        <i class="bi bi-hourglass-split mt-1"></i>
+        <div>
+            <strong>Envoi en cours : {{ $stats['sent'] }} envoyé(s), {{ $stats['pending'] }} en attente.</strong>
+            <div class="small">
+                Les emails partent par paquets de {{ $perMinute }} par minute pour ne pas être classés en spam :
+                fin prévue vers {{ now()->addMinutes($minutesLeft)->format('H:i') }} (environ {{ $minutesLeft }} min).
+                Rechargez la page pour suivre l'avancement.
+            </div>
+        </div>
+    </div>
+@endif
+
 @if($hasForm)
     <div class="card mb-4">
         <div class="card-body d-flex flex-wrap align-items-center gap-3 py-3">
