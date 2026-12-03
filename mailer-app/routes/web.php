@@ -59,6 +59,7 @@ Route::middleware(['auth', 'role:propet'])->prefix('propet')->name('propet.')->g
         ->middleware('throttle:10,1')
         ->name('campaigns.store');
     Route::get('/campagnes/{campaign}', [Propet\CampaignController::class, 'show'])->name('campaigns.show');
+    Route::post('/campagnes/{campaign}/envoyer-la-suite', [Propet\CampaignController::class, 'sendNext'])->middleware('throttle:10,1')->name('campaigns.send-next');
     Route::get('/emails', [RecipientController::class, 'index'])->name('emails.index');
     Route::get('/reponses', [ResponseController::class, 'index'])->name('responses.index');
     Route::get('/reponses/export', [ResponseController::class, 'export'])->name('responses.export');
@@ -86,6 +87,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::post('/campagnes/{campaign}/valider', [Admin\CampaignController::class, 'approve'])->name('campaigns.approve');
     Route::post('/campagnes/{campaign}/refuser', [Admin\CampaignController::class, 'reject'])->name('campaigns.reject');
     Route::post('/campagnes/{campaign}/relancer', [Admin\CampaignController::class, 'retry'])->name('campaigns.retry');
+    Route::post('/campagnes/{campaign}/envoyer-la-suite', [Admin\CampaignController::class, 'sendNext'])->middleware('throttle:10,1')->name('campaigns.send-next');
     Route::delete('/campagnes/{campaign}', [Admin\CampaignController::class, 'destroy'])->name('campaigns.destroy');
 
     Route::resource('messages', Admin\TemplateController::class)

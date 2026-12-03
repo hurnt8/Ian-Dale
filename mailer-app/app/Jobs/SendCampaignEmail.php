@@ -24,7 +24,16 @@ class SendCampaignEmail implements ShouldQueue
     /** @var list<int> */
     public array $backoff = [60, 300, 900];
 
+    /** Nom du limiteur « Emails par minute » (défini dans AppServiceProvider). */
+    public const LIMITER = 'campaign-mail';
+
     public function __construct(public int $recipientId) {}
+
+    /** Clé du compteur partagé avec le middleware RateLimited (même calcul que Laravel). */
+    public static function limiterKey(): string
+    {
+        return md5(self::LIMITER);
+    }
 
     /** Le RateLimited remet le job en file : on autorise donc les relances pendant 2 jours. */
     public function retryUntil(): DateTimeInterface
@@ -34,10 +43,27 @@ class SendCampaignEmail implements ShouldQueue
 
     public function middleware(): array
     {
-        return [new RateLimited('campaign-mail')];
+        return [new RateLimited(self::LIMITER)];
     }
 
     public function handle(): void
+    {
+        // Verrou par destinataire : le worker et le bouton « Envoyer la suite » ne l'envoient jamais deux fois.
+        $lock = \Illuminate\Support\Facades\Cache::lock('campaign-recipient:'.$this->recipientId, 120);
+        if (! $lock->get()) {
+            $this->release(60); // sans effet hors file d'attente
+
+            return;
+        }
+
+        try {
+            $this->send();
+        } finally {
+            $lock->release();
+        }
+    }
+
+    private function send(): void
     {
         $recipient = CampaignRecipient::with('campaign')->find($this->recipientId);
 

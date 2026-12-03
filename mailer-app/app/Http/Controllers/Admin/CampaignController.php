@@ -62,6 +62,14 @@ class CampaignController extends Controller
         return back()->with('success', "$count envoi(s) relancé(s).");
     }
 
+    /** Bouton « Envoyer la suite » : envoie tout de suite le prochain paquet d'emails en attente. */
+    public function sendNext(Campaign $campaign): RedirectResponse
+    {
+        abort_if($campaign->status === CampaignStatus::Pending || $campaign->status === CampaignStatus::Rejected, 422, 'Cette liste n\'est pas en cours d\'envoi.');
+
+        return back()->with('success', CampaignService::sendNextMessage($this->service->sendNext($campaign)));
+    }
+
     public function destroy(Campaign $campaign): RedirectResponse
     {
         $campaign->delete();

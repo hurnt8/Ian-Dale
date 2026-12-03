@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Propet;
 
+use App\Enums\CampaignStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Campaign;
 use App\Models\MessageTemplate;
@@ -79,6 +80,15 @@ class CampaignController extends Controller
             ->route('propet.campaigns.show', $campaign)
             ->with('success', $msg)
             ->with('invalid', $parsed['invalid']);
+    }
+
+    /** Bouton « Envoyer la suite » : l'agent envoie lui-même le prochain paquet d'emails de SA liste. */
+    public function sendNext(Campaign $campaign): RedirectResponse
+    {
+        Gate::authorize('view', $campaign);
+        abort_if($campaign->status === CampaignStatus::Pending || $campaign->status === CampaignStatus::Rejected, 422, 'Cette liste n\'est pas en cours d\'envoi.');
+
+        return back()->with('success', CampaignService::sendNextMessage($this->service->sendNext($campaign)));
     }
 
     public function show(Campaign $campaign): View

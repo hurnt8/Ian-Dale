@@ -12,16 +12,21 @@
         $perMinute = max(1, \App\Models\Setting::int('per_minute'));
         $minutesLeft = (int) ceil($stats['pending'] / $perMinute);
     @endphp
-    <div class="alert alert-info d-flex gap-2 align-items-start">
-        <i class="bi bi-hourglass-split mt-1"></i>
-        <div>
+    <div class="alert alert-info d-flex flex-wrap gap-3 align-items-center">
+        <i class="bi bi-hourglass-split fs-4"></i>
+        <div class="flex-grow-1" style="min-width: 260px">
             <strong>Envoi en cours : {{ $stats['sent'] }} envoyé(s), {{ $stats['pending'] }} en attente.</strong>
             <div class="small">
-                Les emails partent par paquets de {{ $perMinute }} par minute pour ne pas être classés en spam :
-                fin prévue vers {{ now()->addMinutes($minutesLeft)->format('H:i') }} (environ {{ $minutesLeft }} min).
-                Rechargez la page pour suivre l'avancement.
+                Les emails partent par paquets de {{ $perMinute }} par minute pour ne pas être classés en spam
+                (fin prévue vers {{ now()->addMinutes($minutesLeft)->format('H:i') }}, environ {{ $minutesLeft }} min).
+                Si l'envoi n'avance pas, cliquez sur « Envoyer la suite » : {{ min($perMinute, $stats['pending']) }} email(s) partent tout de suite.
             </div>
         </div>
+        <form method="POST" action="{{ route((auth()->user()->isAdmin() ? 'admin' : 'propet').'.campaigns.send-next', $campaign) }}"
+              onsubmit="const b = this.querySelector('button'); b.disabled = true; b.innerHTML = '<span class=\'spinner-border spinner-border-sm me-1\'></span> Envoi en cours…';">
+            @csrf
+            <button class="btn btn-primary text-nowrap"><i class="bi bi-send me-1"></i> Envoyer la suite ({{ min($perMinute, $stats['pending']) }})</button>
+        </form>
     </div>
 @endif
 

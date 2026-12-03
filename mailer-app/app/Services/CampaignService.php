@@ -14,6 +14,7 @@ use App\Models\Unsubscribe;
 use App\Models\User;
 use App\Services\Verification\EmailVerifier;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 
 final class CampaignService
 {
@@ -128,6 +129,79 @@ final class CampaignService
 
         // Cas où aucun destinataire n'était envoyable
         $campaign->refreshCompletion();
+    }
+
+    /**
+     * Bouton « Envoyer la suite » : envoie tout de suite le prochain paquet d'emails en attente,
+     * sans attendre le worker, dans la limite « Emails par minute » (compteur partagé avec le worker).
+     *
+     * @return array{sent:int, errors:int, pending:int, wait:int} wait = secondes avant de pouvoir recliquer
+     */
+    public function sendNext(Campaign $campaign): array
+    {
+        @set_time_limit(180);
+
+        $key = SendCampaignEmail::limiterKey();
+        $max = max(1, Setting::int('per_minute'));
+        $started = microtime(true);
+        $errors = 0;
+        $sentBefore = $campaign->recipients()->where('status', RecipientStatus::Sent->value)->count();
+
+        if ($campaign->status === CampaignStatus::Completed) {
+            $campaign->update(['status' => CampaignStatus::Sending]); // destinataires restés en attente
+        }
+
+        $ids = $campaign->recipients()
+            ->where('status', RecipientStatus::Pending->value)
+            ->orderBy('id')
+            ->limit($max)
+            ->pluck('id');
+
+        foreach ($ids as $id) {
+            // Limite par minute atteinte, ou requête trop longue (hébergeurs : ~60 s max)
+            if (RateLimiter::tooManyAttempts($key, $max) || microtime(true) - $started > 45) {
+                break;
+            }
+            RateLimiter::hit($key, 60);
+
+            try {
+                (new SendCampaignEmail($id))->handle();
+            } catch (\Throwable $e) {
+                // Erreur temporaire (SMTP...) : l'adresse reste en attente pour un prochain essai
+                $errors++;
+                CampaignRecipient::whereKey($id)->update(['error' => mb_substr($e->getMessage(), 0, 1000)]);
+
+                continue;
+            }
+        }
+
+        $sent = $campaign->recipients()->where('status', RecipientStatus::Sent->value)->count() - $sentBefore;
+        $campaign->refreshCompletion();
+        $pending = $campaign->recipients()->where('status', RecipientStatus::Pending->value)->count();
+
+        return [
+            'sent' => $sent,
+            'errors' => $errors,
+            'pending' => $pending,
+            'wait' => RateLimiter::tooManyAttempts($key, $max) ? RateLimiter::availableIn($key) : 0,
+        ];
+    }
+
+    /** Message affiché après un clic sur « Envoyer la suite ». */
+    public static function sendNextMessage(array $r): string
+    {
+        $msg = $r['sent'].' email(s) envoyé(s).';
+        if ($r['errors'] > 0) {
+            $msg .= ' '.$r['errors'].' erreur(s) temporaire(s) : ces adresses seront réessayées.';
+        }
+        if ($r['pending'] === 0) {
+            return $msg.' Tous les emails de la liste sont partis.';
+        }
+        $msg .= ' Il en reste '.$r['pending'].'.';
+
+        return $r['wait'] > 0
+            ? $msg.' Limite par minute atteinte : recliquez sur « Envoyer la suite » dans '.$r['wait'].' seconde(s).'
+            : $msg.' Cliquez de nouveau sur « Envoyer la suite » pour continuer.';
     }
 
     /** Relance les envois en échec. */
