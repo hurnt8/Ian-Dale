@@ -19,7 +19,9 @@ class AppServiceProvider extends ServiceProvider
     {
         Paginator::useBootstrapFive();
 
-        // Débit global d'envoi des emails de campagne (configurable par l'admin)
-        RateLimiter::for('campaign-mail', fn () => Limit::perMinute(max(1, Setting::int('per_minute'))));
+        // Débit d'envoi des emails de campagne (configurable par l'admin), compté séparément
+        // pour chaque compte d'envoi : chaque agent avec son propre compte a sa propre limite.
+        RateLimiter::for(\App\Jobs\SendCampaignEmail::LIMITER, fn ($job) => Limit::perMinute(max(1, Setting::int('per_minute')))
+            ->by(\App\Support\MailAccounts::limitKeyForRecipient($job->recipientId)));
     }
 }

@@ -37,6 +37,7 @@ class UserController extends Controller
             'name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', 'max:190', 'unique:users,email'],
             'role' => ['required', Rule::enum(Role::class)],
+            'mailer' => ['nullable', 'string', Rule::in(array_keys(\App\Support\MailAccounts::all()))],
             'password' => ['required', Password::min(8)],
             'templates' => ['sometimes', 'array'],
             'templates.*' => ['integer', Rule::exists('message_templates', 'id')],
@@ -44,7 +45,7 @@ class UserController extends Controller
             'pages.*' => ['integer', Rule::exists('pages', 'id')],
         ]);
 
-        $user = User::create(['name' => $data['name'], 'email' => $data['email'], 'role' => $data['role'], 'password' => $data['password'], 'is_active' => true]);
+        $user = User::create(['name' => $data['name'], 'email' => $data['email'], 'role' => $data['role'], 'mailer' => $data['mailer'] ?? null, 'password' => $data['password'], 'is_active' => true]);
         $user->allowedTemplates()->sync($data['templates'] ?? []);
         $user->assignedPages()->sync($data['pages'] ?? []);
 
@@ -68,6 +69,7 @@ class UserController extends Controller
             'name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', 'max:190', Rule::unique('users', 'email')->ignore($user->id)],
             'role' => ['required', Rule::enum(Role::class)],
+            'mailer' => ['nullable', 'string', Rule::in(array_keys(\App\Support\MailAccounts::all()))],
             'password' => ['nullable', Password::min(8)],
             'is_active' => ['sometimes', 'boolean'],
             'templates' => ['sometimes', 'array'],

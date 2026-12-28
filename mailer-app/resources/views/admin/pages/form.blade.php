@@ -30,8 +30,9 @@
                     </div>
                     <div class="col-md-6">
                         <label class="form-label">Texte du bouton d'envoi</label>
-                        <input name="form[submit_label]" value="{{ $f['submit_label'] }}" maxlength="60" class="form-control">
+                        <input name="form[submit_label]" value="{{ $f['submit_label'] }}" maxlength="60" class="form-control" placeholder="Ex. : Envoyer ma réponse">
                     </div>
+                    @include('partials.form-steps-settings', ['f' => $f])
                 </div>
 
                 <div class="border rounded-3 p-3 mb-1 bg-white">
@@ -60,8 +61,11 @@
                                     @foreach(\App\Support\ResponseForm::TYPES as $v => $l)<option value="{{ $v }}">{{ $l }}</option>@endforeach
                                 </select>
                             </div>
-                            <div class="col-md-3 d-flex align-items-center gap-2">
+                            <div class="col-md-3 d-flex flex-wrap align-items-center gap-2">
                                 <div class="form-check mb-0"><input type="checkbox" data-n="required" value="1" class="form-check-input"><label class="form-check-label small">Obligatoire</label></div>
+                                <select data-n="step" class="form-select form-select-sm w-auto" title="Étape où apparaît ce champ" data-two-steps-only>
+                                    <option value="1">Étape 1</option><option value="2">Étape 2</option>
+                                </select>
                             </div>
                             <div class="col-md-6 opt-placeholder"><input data-n="placeholder" class="form-control form-control-sm" placeholder="Texte d'aide (facultatif)" maxlength="150"></div>
                             <div class="col-12 opt-options d-none">
@@ -163,6 +167,7 @@
                 row.querySelector('[data-n="placeholder"]').value = f.placeholder ?? '';
                 row.querySelector('[data-n="options"]').value = Array.isArray(f.options) ? f.options.join('\n') : (f.options ?? '');
                 row.querySelector('[data-n="key"]').value = f.key ?? '';
+                row.querySelector('[data-n="step"]').value = String(f.step ?? 1);
                 row.querySelector('[data-n="type"]').addEventListener('change', () => syncType(row));
                 list.appendChild(row);
                 syncType(row);
@@ -186,6 +191,7 @@
             document.getElementById('add-field').addEventListener('click', () => add().querySelector('input').focus());
 
             initial.forEach(add);
+            @include('partials.form-steps-script')
             if (!list.children.length) add({ label: 'Votre nom', type: 'text', required: true });
         })();
         </script>

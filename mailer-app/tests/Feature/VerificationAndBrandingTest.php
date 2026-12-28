@@ -111,7 +111,7 @@ class VerificationAndBrandingTest extends TestCase
         ]);
         $r = $c->recipients()->create(['email' => 'inconnu@example.fr', 'status' => RecipientStatus::Pending]);
 
-        Mail::shouldReceive('to')->andThrow(new \RuntimeException('550 5.1.1 User unknown'));
+        Mail::shouldReceive('mailer')->andThrow(new \RuntimeException('550 5.1.1 User unknown'));
         (new SendCampaignEmail($r->id))->handle();
 
         $r->refresh();

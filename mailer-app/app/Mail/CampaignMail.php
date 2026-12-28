@@ -31,9 +31,13 @@ class CampaignMail extends Mailable
     public function envelope(): Envelope
     {
         $replyTo = Setting::get('mail_reply_to');
+        // Expéditeur = compte d'envoi de l'agent s'il en a un, sinon l'expéditeur par défaut
+        $account = \App\Support\MailAccounts::fromFor($this->campaign->user);
 
         return new Envelope(
-            from: new Address(config('mail.from.address'), Setting::get('mail_from_name') ?: config('mail.from.name')),
+            from: $account
+                ? new Address($account['from_address'], $account['from_name'] ?: Setting::get('mail_from_name') ?: config('mail.from.name'))
+                : new Address(config('mail.from.address'), Setting::get('mail_from_name') ?: config('mail.from.name')),
             replyTo: $replyTo ? [new Address($replyTo)] : [],
             subject: self::fill($this->campaign->subject, $this->recipientEmail),
         );

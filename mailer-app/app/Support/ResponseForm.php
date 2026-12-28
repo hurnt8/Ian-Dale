@@ -38,6 +38,8 @@ final class ResponseForm
         'intro' => 'Votre réponse ne prend qu’une minute.',
         'button_text' => 'Donner mon avis',
         'submit_label' => 'Envoyer ma réponse',
+        'two_steps' => false,            // formulaire en deux étapes
+        'next_label' => 'Continuer',     // bouton pour passer de l'étape 1 à l'étape 2
         'thanks' => 'Merci, votre réponse a bien été enregistrée.',
         'accent_color' => '#ff7900', // couleur du bandeau, du badge et des champs actifs
         'fields' => [],
@@ -58,6 +60,8 @@ final class ResponseForm
             'intro' => self::str($input['intro'] ?? null, 1000),
             'button_text' => self::str($input['button_text'] ?? null, 60) ?: self::DEFAULTS['button_text'],
             'submit_label' => self::str($input['submit_label'] ?? null, 60) ?: self::DEFAULTS['submit_label'],
+            'next_label' => self::str($input['next_label'] ?? null, 60) ?: self::DEFAULTS['next_label'],
+            'two_steps' => false, // calculé plus bas selon les champs
             'thanks' => self::str($input['thanks'] ?? null, 500) ?: self::DEFAULTS['thanks'],
             'accent_color' => self::color($input['accent_color'] ?? null),
             'fields' => [],
@@ -95,6 +99,7 @@ final class ResponseForm
                 'required' => (bool) ($f['required'] ?? false),
                 'placeholder' => self::str($f['placeholder'] ?? null, 150),
                 'options' => $options,
+                'step' => (int) ($f['step'] ?? 1) === 2 ? 2 : 1, // étape où le champ apparaît (formulaire en deux étapes)
             ];
 
             if (count($form['fields']) >= 30) {
@@ -104,6 +109,13 @@ final class ResponseForm
 
         if ($form['fields'] === []) {
             $form['enabled'] = false;
+        }
+
+        // Deux étapes seulement si chaque étape a au moins un champ ; sinon, tout en une seule étape.
+        $steps = array_unique(array_column($form['fields'], 'step'));
+        $form['two_steps'] = (bool) ($input['two_steps'] ?? false) && count($steps) === 2;
+        if (! $form['two_steps']) {
+            $form['fields'] = array_map(fn ($f) => ['step' => 1] + $f, $form['fields']);
         }
 
         return $form;

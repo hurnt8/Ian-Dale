@@ -33,6 +33,26 @@
                 <label class="form-label">Mot de passe</label>
                 <input type="password" name="password" class="form-control" @required(! $user->exists) autocomplete="new-password" placeholder="{{ $user->exists ? 'Laisser vide pour ne pas changer' : '8 caractères minimum' }}">
             </div>
+            <div class="col-12">
+                <label class="form-label" for="mailer">Adresse d'envoi des emails de cet agent</label>
+                @php
+                    $accounts = \App\Support\MailAccounts::all();
+                @endphp
+                <select name="mailer" id="mailer" class="form-select">
+                    <option value="">{{ \App\Support\MailAccounts::label('') }}</option>
+                    @foreach($accounts as $key => $a)
+                        <option value="{{ $key }}" @selected(old('mailer', $user->mailer) === $key)>{{ \App\Support\MailAccounts::label($key) }}</option>
+                    @endforeach
+                </select>
+                <div class="form-text">
+                    Les listes de cet agent partent depuis cette adresse.
+                    @if(empty($accounts))
+                        <span class="text-warning-emphasis">Aucun compte supplémentaire configuré : ajoutez des lignes <code>MAIL_ACCOUNT_1_…</code> dans le fichier <code>.env</code>.</span>
+                    @else
+                        Les comptes se déclarent dans le fichier <code>.env</code> (<code>MAIL_ACCOUNT_1_…</code>, <code>MAIL_ACCOUNT_2_…</code>).
+                    @endif
+                </div>
+            </div>
             @if($user->exists)
                 <div class="col-12">
                     <div class="form-check form-switch">

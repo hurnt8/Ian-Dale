@@ -1,69 +1,70 @@
-{{-- Champs d'un formulaire public, partagés entre le formulaire d'email et les vues.
-     Variables : $form (config normalisée), $old (closure : clé -> ancienne valeur) --}}
-@foreach($form['fields'] as $field)
-    @php
-        $k = $field['key'];
-        $name = "answers[$k]";
-        $id = 'f_'.$k;
-        $val = $old($k);
-    @endphp
-    <div class="pub-field">
-        <label for="{{ $id }}">{{ $field['label'] }}@if($field['required'])<span class="req">*</span>@endif</label>
+{{-- Champs + boutons d'un formulaire public, partagés entre le formulaire d'email et les vues.
+     Formulaire en deux étapes : les champs de l'étape 1, un bouton (texte choisi) pour passer à l'étape 2, puis l'envoi.
+     Variables : $form (config normalisée), $old (closure : clé -> ancienne valeur),
+                 $withSubmit (facultatif, true par défaut : false = pas de bouton d'envoi, comme le formulaire de l'email) --}}
+@php
+    $twoSteps = ! empty($form['two_steps']);
+    $byStep = collect($form['fields'])->groupBy(fn ($f) => $twoSteps ? ($f['step'] ?? 1) : 1);
+    // Après une erreur de validation, on rouvre l'étape qui contient la première erreur.
+    $errorKeys = collect($errors->keys())->map(fn ($k) => \Illuminate\Support\Str::after($k, 'answers.'))->map(fn ($k) => \Illuminate\Support\Str::before($k, '.'));
+    $step1Keys = collect($byStep->get(1, []))->pluck('key');
+    $startStep = $twoSteps && $errorKeys->isNotEmpty() && $errorKeys->intersect($step1Keys)->isEmpty() ? 2 : 1;
+@endphp
 
-        @switch($field['type'])
-            @case('textarea')
-                <textarea id="{{ $id }}" name="{{ $name }}" rows="4" class="form-control @error("answers.$k") is-invalid @enderror" placeholder="{{ $field['placeholder'] }}" @required($field['required'])>{{ $val }}</textarea>
-                @break
+@if($twoSteps)
+    <div class="pub-steps" aria-hidden="true">
+        <span class="pub-step-dot" data-dot="1"></span><span class="pub-step-line"></span><span class="pub-step-dot" data-dot="2"></span>
+    </div>
+    <div class="pub-step-label text-center small mb-3">Étape <span data-step-current>{{ $startStep }}</span> sur 2</div>
+@endif
 
-            @case('rating')
-                <div><div class="stars">
-                    @for($i = 5; $i >= 1; $i--)
-                        <input type="radio" id="{{ $id }}_{{ $i }}" name="{{ $name }}" value="{{ $i }}" @checked((string) $val === (string) $i)>
-                        <label for="{{ $id }}_{{ $i }}" title="{{ $i }}/5">★</label>
-                    @endfor
-                </div></div>
-                @break
+@foreach($byStep as $step => $fields)
+    <div class="pub-step" data-step="{{ $step }}" @if($twoSteps && $step != $startStep) hidden @endif>
+        @foreach($fields as $field)
+            @include('partials.public-field', ['field' => $field, 'old' => $old])
+        @endforeach
 
-            @case('yesno')
-                <div class="seg">
-                    @foreach(['oui' => 'Oui', 'non' => 'Non'] as $v => $l)
-                        <input type="radio" id="{{ $id }}_{{ $v }}" name="{{ $name }}" value="{{ $v }}" @checked($val === $v)>
-                        <label for="{{ $id }}_{{ $v }}">{{ $l }}</label>
-                    @endforeach
-                </div>
-                @break
-
-            @case('radio')
-                <div class="seg">
-                    @foreach($field['options'] as $i => $opt)
-                        <input type="radio" id="{{ $id }}_{{ $i }}" name="{{ $name }}" value="{{ $opt }}" @checked($val === $opt)>
-                        <label for="{{ $id }}_{{ $i }}">{{ $opt }}</label>
-                    @endforeach
-                </div>
-                @break
-
-            @case('select')
-                <select id="{{ $id }}" name="{{ $name }}" class="form-select @error("answers.$k") is-invalid @enderror">
-                    <option value="">— Choisir —</option>
-                    @foreach($field['options'] as $opt)<option value="{{ $opt }}" @selected($val === $opt)>{{ $opt }}</option>@endforeach
-                </select>
-                @break
-
-            @case('checkbox')
-                @foreach($field['options'] as $i => $opt)
-                    <div class="form-check">
-                        <input type="checkbox" class="form-check-input" id="{{ $id }}_{{ $i }}" name="{{ $name }}[]" value="{{ $opt }}" @checked(in_array($opt, (array) $val, true))>
-                        <label class="form-check-label" for="{{ $id }}_{{ $i }}">{{ $opt }}</label>
-                    </div>
-                @endforeach
-                @break
-
-            @default
-                <input id="{{ $id }}" name="{{ $name }}" value="{{ $val }}"
-                       type="{{ ['number' => 'number', 'date' => 'date', 'tel' => 'tel', 'email' => 'email'][$field['type']] ?? 'text' }}"
-                       class="form-control @error("answers.$k") is-invalid @enderror" placeholder="{{ $field['placeholder'] }}" @required($field['required'])>
-        @endswitch
-
-        @error("answers.$k")<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+        @if($twoSteps && $step == 1)
+            <button type="button" class="pub-submit" data-next>{{ $form['next_label'] ?? 'Continuer' }}</button>
+        @else
+            @if($withSubmit ?? true)
+                <button type="submit" class="pub-submit">{{ $form['submit_label'] }}</button>
+            @endif
+            @if($twoSteps)
+                <div class="text-center mt-3"><button type="button" class="btn btn-link btn-sm text-secondary text-decoration-none" data-prev><i class="bi bi-arrow-left"></i> Étape précédente</button></div>
+            @endif
+        @endif
     </div>
 @endforeach
+
+@if($twoSteps)
+    <script>
+    (() => {
+        const form = document.currentScript.closest('form');
+        const steps = form.querySelectorAll('.pub-step');
+        const show = (n, scroll = true) => {
+            steps.forEach(s => s.hidden = s.dataset.step !== String(n));
+            form.querySelectorAll('[data-dot]').forEach(d => d.classList.toggle('on', Number(d.dataset.dot) <= n));
+            form.querySelector('[data-step-current]').textContent = n;
+            if (scroll) form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        };
+        // Avant de passer à l'étape 2 : les champs obligatoires de l'étape 1 doivent être remplis.
+        form.querySelector('[data-next]').addEventListener('click', () => {
+            const step1 = form.querySelector('.pub-step[data-step="1"]');
+            for (const el of step1.querySelectorAll('input, textarea, select')) {
+                if (!el.checkValidity()) { el.reportValidity(); return; }
+            }
+            show(2);
+        });
+        form.querySelector('[data-prev]')?.addEventListener('click', () => show(1));
+        // Touche Entrée dans un champ de l'étape 1 : passer à l'étape 2 au lieu d'envoyer.
+        form.addEventListener('keydown', e => {
+            if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA' && !form.querySelector('.pub-step[data-step="1"]').hidden) {
+                e.preventDefault();
+                form.querySelector('[data-next]').click();
+            }
+        });
+        show({{ $startStep }}, false);
+    })();
+    </script>
+@endif

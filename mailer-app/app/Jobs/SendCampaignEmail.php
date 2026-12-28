@@ -29,10 +29,13 @@ class SendCampaignEmail implements ShouldQueue
 
     public function __construct(public int $recipientId) {}
 
-    /** Clé du compteur partagé avec le middleware RateLimited (même calcul que Laravel). */
-    public static function limiterKey(): string
+    /**
+     * Clé du compteur « Emails par minute » d'un compte d'envoi, partagée avec le middleware
+     * RateLimited (même calcul que Laravel : md5(nom du limiteur + clé du ->by()).
+     */
+    public static function limiterKey(string $accountKey = 'default'): string
     {
-        return md5(self::LIMITER);
+        return md5(self::LIMITER.$accountKey);
     }
 
     /** Le RateLimited remet le job en file : on autorise donc les relances pendant 2 jours. */
@@ -65,7 +68,7 @@ class SendCampaignEmail implements ShouldQueue
 
     private function send(): void
     {
-        $recipient = CampaignRecipient::with('campaign')->find($this->recipientId);
+        $recipient = CampaignRecipient::with('campaign.user')->find($this->recipientId);
 
         if (! $recipient || $recipient->status !== RecipientStatus::Pending) {
             return; // déjà traité (idempotence)
@@ -80,7 +83,10 @@ class SendCampaignEmail implements ShouldQueue
 
         try {
             $formUrl = $recipient->campaign->hasForm() ? $recipient->formUrl() : null;
-            Mail::to($recipient->email)->send(new CampaignMail($recipient->campaign, $recipient->email, $formUrl));
+            // Envoi avec le compte attribué à l'agent (sinon le compte par défaut du .env)
+            Mail::mailer(\App\Support\MailAccounts::keyFor($recipient->campaign->user))
+                ->to($recipient->email)
+                ->send(new CampaignMail($recipient->campaign, $recipient->email, $formUrl));
         } catch (Throwable $e) {
             if (! self::isHardBounce($e->getMessage())) {
                 throw $e; // erreur temporaire : nouvelle tentative plus tard

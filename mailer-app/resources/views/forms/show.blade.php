@@ -37,7 +37,8 @@
 
             <form method="POST" action="{{ $action ?? '#' }}" @if(! $action) onsubmit="event.preventDefault(); alert('Aperçu : la réponse n\'est pas enregistrée.')" @endif novalidate>
                 @csrf
-                @include('partials.public-fields', ['form' => $form, 'old' => $old])
+                {{-- Pas de bouton d'envoi sur le formulaire de l'email (choix volontaire) --}}
+                @include('partials.public-fields', ['form' => $form, 'old' => $old, 'withSubmit' => false])
 
             </form>
         </div>

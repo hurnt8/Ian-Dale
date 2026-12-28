@@ -9,7 +9,7 @@
 <div class="card">
     <div class="table-responsive">
         <table class="table table-hover">
-            <thead><tr><th>Utilisateur</th><th>Rôle</th><th>Listes</th><th>Statut</th><th></th></tr></thead>
+            <thead><tr><th>Utilisateur</th><th>Rôle</th><th>Adresse d'envoi</th><th>Listes</th><th>Statut</th><th></th></tr></thead>
             <tbody>
             @foreach($users as $u)
                 <tr>
@@ -20,6 +20,7 @@
                         </div>
                     </td>
                     <td><span class="pill {{ $u->isAdmin() ? 'tone-indigo' : 'tone-blue' }}">{{ $u->role->label() }}</span></td>
+                    <td class="small text-secondary email-cell">{{ (\App\Support\MailAccounts::fromFor($u) ?? ['from_address' => config('mail.from.address')])['from_address'] }}</td>
                     <td>
                         @if($u->isPropet())
                             <a href="{{ route('admin.emails.index', ['propet' => $u->id]) }}" class="text-decoration-none">{{ $u->campaigns_count }}</a>

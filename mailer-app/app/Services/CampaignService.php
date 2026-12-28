@@ -141,7 +141,8 @@ final class CampaignService
     {
         @set_time_limit(180);
 
-        $key = SendCampaignEmail::limiterKey();
+        // Limite par minute du compte d'envoi de l'agent (la même que celle du worker)
+        $key = SendCampaignEmail::limiterKey(\App\Support\MailAccounts::keyFor($campaign->user) ?? 'default');
         $max = max(1, Setting::int('per_minute'));
         $started = microtime(true);
         $errors = 0;

@@ -316,3 +316,10 @@ body.pub {
     .pub-done { padding: 40px 24px; }
     .pub-title { font-size: 1.6rem; }
 }
+
+/* Formulaire en deux étapes : indicateur d'avancement */
+.pub-steps { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 4px 0 6px; }
+.pub-step-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--pub-border); transition: background .2s; }
+.pub-step-dot.on { background: var(--pub-accent); }
+.pub-step-line { width: 48px; height: 2px; background: var(--pub-border); }
+.pub-step-label { color: var(--pub-muted); }
