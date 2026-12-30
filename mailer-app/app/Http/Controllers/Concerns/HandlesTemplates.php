@@ -16,7 +16,8 @@ trait HandlesTemplates
             'name' => ['required', 'string', 'max:100'],
             'subject' => ['required', 'string', 'max:200'],
             'body' => ['required', 'string', 'max:20000'],
-            'button_text' => ['nullable', 'string', 'max:80', 'required_with:button_url'],
+            // L'URL peut être seule : un libellé par défaut (« Cliquez ici ») est alors utilisé.
+            'button_text' => ['nullable', 'string', 'max:80'],
             'button_url' => ['nullable', 'url:https,http', 'max:500', 'required_with:button_text'],
             'logo' => ['nullable', 'image', 'mimes:png,jpg,jpeg,gif,webp', 'max:1024'],
             'form' => ['nullable', 'array'],

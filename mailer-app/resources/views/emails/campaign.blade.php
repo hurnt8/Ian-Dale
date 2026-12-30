@@ -71,9 +71,9 @@
                 </td></tr>
             @endif
 
-            @if($buttonText && $buttonUrl)
-                <tr><td style="padding:14px 32px 8px;">
-                    <a href="{{ $buttonUrl }}" style="display:inline-block;background:{{ $b['primary'] }};color:#ffffff;text-decoration:none;font-weight:bold;padding:12px 22px;border-radius:8px;">{{ $buttonText }}</a>
+            @if($buttonUrl && ! $formButtonInBody)
+                <tr><td align="center" style="padding:14px 32px 8px;">
+                    <a href="{{ $buttonUrl }}" style="display:inline-block;background:{{ $b['primary'] }};color:#ffffff;text-decoration:none;font-weight:bold;font-size:16px;padding:14px 28px;border-radius:8px;">{{ $buttonText ?: 'Cliquez ici' }}</a>
                 </td></tr>
             @endif
 

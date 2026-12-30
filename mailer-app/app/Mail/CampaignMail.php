@@ -93,18 +93,21 @@ class CampaignMail extends Mailable
             $branding['info_lines'],
         );
 
-        $filledBody = self::fill($body, $email, $hasForm ? $formUrl : null);
-        $formButton = $hasForm ? $form['button_text'] : null;
-        $link = $hasForm ? $formUrl : null;
+        // Cible des marqueurs {lien} {lien:…} {bouton} : le bouton libre de l'agent s'il existe, sinon le formulaire.
+        $link = $buttonUrl ?: ($hasForm ? $formUrl : null);
+        $linkLabel = $buttonUrl ? ($buttonText ?: 'Cliquez ici') : ($hasForm ? $form['button_text'] : null);
 
-        // L'agent peut poser le bouton lui-même avec {bouton} dans le corps : on ne l'ajoute alors plus à la fin.
-        $buttonInBody = $link && preg_match('/\{bouton\}/', $filledBody);
+        $filledBody = self::fill($body, $email, $link);
+        $formButton = $hasForm ? $form['button_text'] : null;
+
+        // L'agent peut poser le bouton/lien lui-même dans le corps : on n'ajoute alors plus le bouton à la fin.
+        $buttonInBody = $link && preg_match('/\{bouton\}|\{lien:[^}]*\}/u', $filledBody);
 
         return [
             'body' => $filledBody,
-            'bodyHtml' => self::bodyHtml($filledBody, $link, $formButton, $branding['primary']),
-            'bodyText' => self::bodyText($filledBody, $link, $formButton),
-            'formUrl' => $link,
+            'bodyHtml' => self::bodyHtml($filledBody, $link, $linkLabel, $branding['primary']),
+            'bodyText' => self::bodyText($filledBody, $link, $linkLabel),
+            'formUrl' => $hasForm ? $formUrl : null,
             'formButton' => $formButton,
             'formButtonInBody' => (bool) $buttonInBody,
             'branding' => $branding,

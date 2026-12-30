@@ -12,9 +12,9 @@
 
 {!! $formButton !!} : {{ $formUrl }}
 @endif
-@if($buttonText && $buttonUrl)
+@if($buttonUrl && ! $formButtonInBody)
 
-{!! $buttonText !!} : {{ $buttonUrl }}
+{!! $buttonText ?: 'Cliquez ici' !!} : {{ $buttonUrl }}
 @endif
 
 --
