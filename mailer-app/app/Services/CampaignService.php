@@ -141,9 +141,12 @@ final class CampaignService
     {
         @set_time_limit(180);
 
-        // Limite par minute du compte d'envoi de l'agent (la même que celle du worker)
-        $key = SendCampaignEmail::limiterKey(\App\Support\MailAccounts::keyFor($campaign->user) ?? 'default');
+        // Limite par minute de chaque compte d'envoi de l'agent (la même que celle du worker)
+        $accounts = \App\Support\MailAccounts::keysFor($campaign->user);
+        $limiterFor = fn (int $id) => SendCampaignEmail::limiterKey(\App\Support\MailAccounts::rotate($accounts, $id) ?? 'default');
+        $limiters = array_map(fn ($k) => SendCampaignEmail::limiterKey($k), $accounts ?: ['default']);
         $max = max(1, Setting::int('per_minute'));
+        $allFull = fn () => collect($limiters)->every(fn ($l) => RateLimiter::tooManyAttempts($l, $max));
         $started = microtime(true);
         $errors = 0;
         $sentBefore = $campaign->recipients()->where('status', RecipientStatus::Sent->value)->count();
@@ -155,13 +158,17 @@ final class CampaignService
         $ids = $campaign->recipients()
             ->where('status', RecipientStatus::Pending->value)
             ->orderBy('id')
-            ->limit($max)
+            ->limit($max * count($limiters))
             ->pluck('id');
 
         foreach ($ids as $id) {
-            // Limite par minute atteinte, ou requête trop longue (hébergeurs : ~60 s max)
-            if (RateLimiter::tooManyAttempts($key, $max) || microtime(true) - $started > 45) {
+            // Tous les comptes ont atteint leur limite par minute, ou requête trop longue (hébergeurs : ~60 s max)
+            if ($allFull() || microtime(true) - $started > 45) {
                 break;
+            }
+            $key = $limiterFor($id);
+            if (RateLimiter::tooManyAttempts($key, $max)) {
+                continue; // ce compte est plein : l'adresse partira au prochain clic
             }
             RateLimiter::hit($key, 60);
 
@@ -184,7 +191,8 @@ final class CampaignService
             'sent' => $sent,
             'errors' => $errors,
             'pending' => $pending,
-            'wait' => RateLimiter::tooManyAttempts($key, $max) ? RateLimiter::availableIn($key) : 0,
+            'wait' => collect($limiters)->filter(fn ($l) => RateLimiter::tooManyAttempts($l, $max))
+                ->map(fn ($l) => RateLimiter::availableIn($l))->min() ?? 0,
         ];
     }
 

@@ -107,10 +107,7 @@
                             <input name="form[submit_label]" value="{{ $f['submit_label'] }}" maxlength="60" class="form-control" placeholder="Ex. : Envoyer ma réponse">
                         </div>
                         @include('partials.form-steps-settings', ['f' => $f])
-                        <div class="col-md-6">
-                            <label class="form-label">Message affiché après l'envoi</label>
-                            <input name="form[thanks]" value="{{ $f['thanks'] }}" maxlength="500" class="form-control">
-                        </div>
+                        @include('partials.form-after-submit', ['f' => $f])
                         <div class="col-md-6">
                             <label class="form-label" for="form_accent_color">Couleur des champs et des choix</label>
                             <div class="d-flex gap-2 align-items-center">

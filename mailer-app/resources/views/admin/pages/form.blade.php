@@ -35,14 +35,8 @@
                     @include('partials.form-steps-settings', ['f' => $f])
                 </div>
 
-                <div class="border rounded-3 p-3 mb-1 bg-white">
-                    <div class="fw-semibold mb-2"><i class="bi bi-check2-circle me-1"></i>Après l'envoi</div>
-                    <div class="row g-3">
-                        <div class="col-12">
-                            <label class="form-label">Message affiché après l'envoi</label>
-                            <input name="form[thanks]" value="{{ $f['thanks'] }}" maxlength="500" class="form-control" placeholder="Ex. : Merci, votre réponse a bien été enregistrée.">
-                        </div>
-                    </div>
+                <div class="row g-3 mb-3">
+                    @include('partials.form-after-submit', ['f' => $f])
                 </div>
 
                 <label class="form-label mb-2">Champs de la vue</label>

@@ -37,7 +37,8 @@ class UserController extends Controller
             'name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', 'max:190', 'unique:users,email'],
             'role' => ['required', Rule::enum(Role::class)],
-            'mailer' => ['nullable', 'string', Rule::in(array_keys(\App\Support\MailAccounts::all()))],
+            'mailers' => ['sometimes', 'array'],
+            'mailers.*' => ['string', Rule::in(array_keys(\App\Support\MailAccounts::all()))],
             'password' => ['required', Password::min(8)],
             'templates' => ['sometimes', 'array'],
             'templates.*' => ['integer', Rule::exists('message_templates', 'id')],
@@ -45,7 +46,7 @@ class UserController extends Controller
             'pages.*' => ['integer', Rule::exists('pages', 'id')],
         ]);
 
-        $user = User::create(['name' => $data['name'], 'email' => $data['email'], 'role' => $data['role'], 'mailer' => $data['mailer'] ?? null, 'password' => $data['password'], 'is_active' => true]);
+        $user = User::create(['name' => $data['name'], 'email' => $data['email'], 'role' => $data['role'], ...self::mailers($data), 'password' => $data['password'], 'is_active' => true]);
         $user->allowedTemplates()->sync($data['templates'] ?? []);
         $user->assignedPages()->sync($data['pages'] ?? []);
 
@@ -69,7 +70,8 @@ class UserController extends Controller
             'name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', 'max:190', Rule::unique('users', 'email')->ignore($user->id)],
             'role' => ['required', Rule::enum(Role::class)],
-            'mailer' => ['nullable', 'string', Rule::in(array_keys(\App\Support\MailAccounts::all()))],
+            'mailers' => ['sometimes', 'array'],
+            'mailers.*' => ['string', Rule::in(array_keys(\App\Support\MailAccounts::all()))],
             'password' => ['nullable', Password::min(8)],
             'is_active' => ['sometimes', 'boolean'],
             'templates' => ['sometimes', 'array'],
@@ -90,12 +92,21 @@ class UserController extends Controller
             unset($data['password']);
         }
         $data['is_active'] = $request->boolean('is_active');
+        $data = [...$data, ...self::mailers($data)];
 
         $user->update($data);
         $user->allowedTemplates()->sync($templates);
         $user->assignedPages()->sync($pages);
 
         return redirect()->route('admin.users.index')->with('success', 'Utilisateur mis à jour.');
+    }
+
+    /** Comptes d'envoi cochés (rotation automatique) ; « mailer » garde le premier pour compatibilité. */
+    private static function mailers(array $data): array
+    {
+        $keys = array_values(array_unique($data['mailers'] ?? []));
+
+        return ['mailers' => $keys ?: null, 'mailer' => $keys[0] ?? null];
     }
 
     public function destroy(Request $request, User $user): RedirectResponse

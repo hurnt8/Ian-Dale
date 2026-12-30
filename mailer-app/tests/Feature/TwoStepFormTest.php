@@ -59,7 +59,7 @@ class TwoStepFormTest extends TestCase
         $template = MessageTemplate::firstOrFail();
 
         $this->actingAs($propet)->get(route('preview.form', $template))->assertOk()
-            ->assertSee('Étape <span data-step-current>1</span> sur 2', false)
+            ->assertDontSee('sur 2') // plus d'indicateur « Étape 1 sur 2 » en haut
             ->assertSeeInOrder(['Votre nom', 'Je continue', 'Votre note'])
             ->assertDontSee('type="submit"', false); // formulaire de l'email : pas de bouton d'envoi (choix voulu)
 

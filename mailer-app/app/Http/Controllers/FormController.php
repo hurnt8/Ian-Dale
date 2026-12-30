@@ -49,6 +49,11 @@ class FormController extends Controller
             ]);
         }
 
+        // Après l'envoi : redirection vers l'adresse choisie, ou message de remerciement
+        if ($url = ResponseForm::redirectUrl($form)) {
+            return redirect()->away($url);
+        }
+
         return redirect()->route('form.show', $token)->with('thanks', true);
     }
 

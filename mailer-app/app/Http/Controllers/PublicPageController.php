@@ -37,6 +37,11 @@ class PublicPageController extends Controller
             'ip' => $request->ip(),
         ]);
 
+        // Après l'envoi : redirection vers l'adresse choisie, ou message de remerciement
+        if ($url = ResponseForm::redirectUrl($form)) {
+            return redirect()->away($url);
+        }
+
         return redirect()->route('page.show', array_filter(['slug' => $page->slug, AgentLink::PARAM => $this->agentCode($request)]))->with('thanks', true);
     }
 

@@ -20,7 +20,7 @@
                         </div>
                     </td>
                     <td><span class="pill {{ $u->isAdmin() ? 'tone-indigo' : 'tone-blue' }}">{{ $u->role->label() }}</span></td>
-                    <td class="small text-secondary email-cell">{{ (\App\Support\MailAccounts::fromFor($u) ?? ['from_address' => config('mail.from.address')])['from_address'] }}</td>
+                    <td class="small text-secondary email-cell">{!! collect(\App\Support\MailAccounts::addressesFor($u))->map(fn ($a) => e($a))->implode('<br>') !!}</td>
                     <td>
                         @if($u->isPropet())
                             <a href="{{ route('admin.emails.index', ['propet' => $u->id]) }}" class="text-decoration-none">{{ $u->campaigns_count }}</a>

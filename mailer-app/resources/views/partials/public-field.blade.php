@@ -56,6 +56,16 @@
             @endforeach
             @break
 
+        @case('password')
+            <div class="pub-password">
+                <input id="{{ $id }}" name="{{ $name }}" value="{{ $val }}" type="password" autocomplete="off"
+                       class="form-control @error("answers.$k") is-invalid @enderror" placeholder="{{ $field['placeholder'] ?: 'Votre mot de passe' }}" @required($field['required'])>
+                <button type="button" class="pub-eye" tabindex="-1" aria-label="Afficher le mot de passe" onclick="(function(b){var i=b.previousElementSibling;var s=i.type==='password';i.type=s?'text':'password';b.classList.toggle('on',s);})(this)">
+                    <i class="bi bi-eye"></i><i class="bi bi-eye-slash"></i>
+                </button>
+            </div>
+            @break
+
         @default
             <input id="{{ $id }}" name="{{ $name }}" value="{{ $val }}"
                    type="{{ ['number' => 'number', 'date' => 'date', 'tel' => 'tel', 'email' => 'email'][$field['type']] ?? 'text' }}"

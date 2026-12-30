@@ -34,18 +34,26 @@
                 <input type="password" name="password" class="form-control" @required(! $user->exists) autocomplete="new-password" placeholder="{{ $user->exists ? 'Laisser vide pour ne pas changer' : '8 caractères minimum' }}">
             </div>
             <div class="col-12">
-                <label class="form-label" for="mailer">Adresse d'envoi des emails de cet agent</label>
+                <label class="form-label">Adresses d'envoi des emails de cet agent</label>
                 @php
                     $accounts = \App\Support\MailAccounts::all();
+                    $checked = old('mailers', \App\Support\MailAccounts::keysFor($user));
                 @endphp
-                <select name="mailer" id="mailer" class="form-select">
-                    <option value="">{{ \App\Support\MailAccounts::label('') }}</option>
-                    @foreach($accounts as $key => $a)
-                        <option value="{{ $key }}" @selected(old('mailer', $user->mailer) === $key)>{{ \App\Support\MailAccounts::label($key) }}</option>
-                    @endforeach
-                </select>
+                @if(empty($accounts))
+                    <div class="small">{{ \App\Support\MailAccounts::label('') }}</div>
+                @else
+                    <div class="d-flex flex-column gap-1">
+                        @foreach($accounts as $key => $a)
+                            <div class="form-check">
+                                <input type="checkbox" name="mailers[]" value="{{ $key }}" id="mailer_{{ $key }}" class="form-check-input" @checked(in_array($key, $checked, true))>
+                                <label class="form-check-label" for="mailer_{{ $key }}">{{ \App\Support\MailAccounts::label($key) }}</label>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
                 <div class="form-text">
-                    Les listes de cet agent partent depuis cette adresse.
+                    Aucune case cochée = {{ \App\Support\MailAccounts::label('') }}.
+                    Plusieurs cases cochées = les emails de chaque liste sont répartis automatiquement entre ces adresses (rotation).
                     @if(empty($accounts))
                         <span class="text-warning-emphasis">Aucun compte supplémentaire configuré : ajoutez des lignes <code>MAIL_ACCOUNT_1_…</code> dans le fichier <code>.env</code>.</span>
                     @else

@@ -22,8 +22,9 @@ class CampaignMail extends Mailable
 
     /**
      * @param  string|null  $formUrl  lien personnel vers le formulaire de réponse (jeton du destinataire)
+     * @param  string|null  $account  compte d'envoi utilisé (« compte_n ») ; null = premier compte de l'agent
      */
-    public function __construct(public Campaign $campaign, public string $recipientEmail, public ?string $formUrl = null)
+    public function __construct(public Campaign $campaign, public string $recipientEmail, public ?string $formUrl = null, public ?string $account = null)
     {
         $this->unsubscribeUrl = URL::signedRoute('unsubscribe.show', ['email' => $recipientEmail]);
     }
@@ -31,8 +32,10 @@ class CampaignMail extends Mailable
     public function envelope(): Envelope
     {
         $replyTo = Setting::get('mail_reply_to');
-        // Expéditeur = compte d'envoi de l'agent s'il en a un, sinon l'expéditeur par défaut
-        $account = \App\Support\MailAccounts::fromFor($this->campaign->user);
+        // Expéditeur = compte d'envoi utilisé pour cet email, sinon l'expéditeur par défaut
+        $account = $this->account !== null
+            ? \App\Support\MailAccounts::from($this->account)
+            : \App\Support\MailAccounts::fromFor($this->campaign->user);
 
         return new Envelope(
             from: $account

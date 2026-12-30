@@ -40,17 +40,17 @@ class AgentMailAccountTest extends TestCase
         $agent = User::factory()->create(['name' => 'Alice']);
 
         $this->actingAs($admin)->get(route('admin.users.edit', $agent))->assertOk()
-            ->assertSee("Adresse d'envoi", false)->assertSee('Agent Paris — paris@exemple.fr')->assertDontSee('PASSWORD');
+            ->assertSee("Adresses d'envoi", false)->assertSee('Agent Paris — paris@exemple.fr')->assertDontSee('PASSWORD');
 
         $this->actingAs($admin)->put(route('admin.users.update', $agent), [
-            'name' => 'Alice', 'email' => $agent->email, 'role' => 'propet', 'is_active' => '1', 'mailer' => 'compte_1',
+            'name' => 'Alice', 'email' => $agent->email, 'role' => 'propet', 'is_active' => '1', 'mailers' => ['compte_1'],
         ])->assertSessionHasNoErrors();
         $this->assertSame('compte_1', $agent->fresh()->mailer);
 
         // Un compte qui n'existe pas dans le .env est refusé
         $this->actingAs($admin)->put(route('admin.users.update', $agent), [
-            'name' => 'Alice', 'email' => $agent->email, 'role' => 'propet', 'is_active' => '1', 'mailer' => 'compte_9',
-        ])->assertSessionHasErrors('mailer');
+            'name' => 'Alice', 'email' => $agent->email, 'role' => 'propet', 'is_active' => '1', 'mailers' => ['compte_9'],
+        ])->assertSessionHasErrors('mailers.0');
 
         $this->actingAs($admin)->get(route('admin.users.index'))->assertSee('paris@exemple.fr');
     }

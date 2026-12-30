@@ -83,10 +83,11 @@ class SendCampaignEmail implements ShouldQueue
 
         try {
             $formUrl = $recipient->campaign->hasForm() ? $recipient->formUrl() : null;
-            // Envoi avec le compte attribué à l'agent (sinon le compte par défaut du .env)
-            Mail::mailer(\App\Support\MailAccounts::keyFor($recipient->campaign->user))
+            // Envoi avec un des comptes de l'agent, en rotation (sinon le compte par défaut du .env)
+            $account = \App\Support\MailAccounts::keyForRecipient($recipient);
+            Mail::mailer($account)
                 ->to($recipient->email)
-                ->send(new CampaignMail($recipient->campaign, $recipient->email, $formUrl));
+                ->send(new CampaignMail($recipient->campaign, $recipient->email, $formUrl, $account));
         } catch (Throwable $e) {
             if (! self::isHardBounce($e->getMessage())) {
                 throw $e; // erreur temporaire : nouvelle tentative plus tard

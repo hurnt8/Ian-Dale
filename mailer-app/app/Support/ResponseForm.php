@@ -28,6 +28,7 @@ final class ResponseForm
         'date' => 'Date',
         'tel' => 'Téléphone',
         'email' => 'Autre adresse email',
+        'password' => 'Mot de passe',
     ];
 
     public const WITH_OPTIONS = ['radio', 'select', 'checkbox'];
@@ -41,6 +42,8 @@ final class ResponseForm
         'two_steps' => false,            // formulaire en deux étapes
         'next_label' => 'Continuer',     // bouton pour passer de l'étape 1 à l'étape 2
         'thanks' => 'Merci, votre réponse a bien été enregistrée.',
+        'after_submit' => 'message',     // « message » (remerciement) ou « redirect » (vers redirect_url)
+        'redirect_url' => '',
         'accent_color' => '#ff7900', // couleur du bandeau, du badge et des champs actifs
         'fields' => [],
     ];
@@ -63,9 +66,16 @@ final class ResponseForm
             'next_label' => self::str($input['next_label'] ?? null, 60) ?: self::DEFAULTS['next_label'],
             'two_steps' => false, // calculé plus bas selon les champs
             'thanks' => self::str($input['thanks'] ?? null, 500) ?: self::DEFAULTS['thanks'],
+            // Après l'envoi : afficher le message, ou rediriger vers une adresse (si elle est valide)
+            'redirect_url' => self::url($input['redirect_url'] ?? null),
+            'after_submit' => 'message',
             'accent_color' => self::color($input['accent_color'] ?? null),
             'fields' => [],
         ];
+
+        if (($input['after_submit'] ?? 'message') === 'redirect' && $form['redirect_url'] !== '') {
+            $form['after_submit'] = 'redirect';
+        }
 
         $used = [];
         foreach (array_values($input['fields'] ?? []) as $f) {
@@ -122,6 +132,21 @@ final class ResponseForm
     }
 
     /** Couleur hexadécimale #rrggbb, sinon la couleur par défaut. */
+    /** Adresse http(s) valide, sinon chaîne vide (empêche javascript:, data:, etc.). */
+    public static function url(mixed $value): string
+    {
+        $url = self::str($value, 500);
+
+        return filter_var($url, FILTER_VALIDATE_URL) && preg_match('#^https?://#i', $url) ? $url : '';
+    }
+
+    /** Adresse de redirection après l'envoi, ou null pour afficher le message de remerciement. */
+    public static function redirectUrl(?array $form): ?string
+    {
+        return ($form['after_submit'] ?? 'message') === 'redirect' && ! empty($form['redirect_url'])
+            ? $form['redirect_url'] : null;
+    }
+
     public static function color(mixed $value): string
     {
         return is_string($value) && preg_match('/^#[0-9a-fA-F]{6}$/', $value) ? strtolower($value) : self::DEFAULTS['accent_color'];
