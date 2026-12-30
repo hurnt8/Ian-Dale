@@ -319,13 +319,15 @@ body.pub {
 
 /* ===== Formulaire en deux étapes ===== */
 
-/* Rappel de la 1re réponse en haut de l'étape 2 (puce grise avec flèche retour) */
+/* Rappel de la 1re réponse en haut de l'étape 2 (puce grise avec flèche retour), centré */
 .pub-recall {
-    display: inline-flex; align-items: center; gap: 10px;
+    display: flex; width: fit-content; align-items: center; gap: 10px;
     background: #f1f1f3; border: 0; border-radius: 30px;
-    padding: 8px 18px 8px 10px; margin: 0 0 26px; max-width: 100%;
+    padding: 8px 18px 8px 10px; margin: 0 auto 26px; max-width: 100%;
     color: var(--pub-ink); font-size: .95rem; cursor: pointer;
 }
+.pub-step[data-step="2"] { text-align: center; }
+.pub-step[data-step="2"] .pub-field { text-align: left; }
 .pub-recall-back { display: inline-grid; place-items: center; color: #6b7280; font-size: 1rem; }
 .pub-recall-ic { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #d9dade; color: #5b6069; font-size: .85rem; }
 .pub-recall-val { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
