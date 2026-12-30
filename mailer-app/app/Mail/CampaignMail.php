@@ -93,10 +93,20 @@ class CampaignMail extends Mailable
             $branding['info_lines'],
         );
 
+        $filledBody = self::fill($body, $email, $hasForm ? $formUrl : null);
+        $formButton = $hasForm ? $form['button_text'] : null;
+        $link = $hasForm ? $formUrl : null;
+
+        // L'agent peut poser le bouton lui-même avec {bouton} dans le corps : on ne l'ajoute alors plus à la fin.
+        $buttonInBody = $link && preg_match('/\{bouton\}/', $filledBody);
+
         return [
-            'body' => self::fill($body, $email, $hasForm ? $formUrl : null),
-            'formUrl' => $hasForm ? $formUrl : null,
-            'formButton' => $hasForm ? $form['button_text'] : null,
+            'body' => $filledBody,
+            'bodyHtml' => self::bodyHtml($filledBody, $link, $formButton, $branding['primary']),
+            'bodyText' => self::bodyText($filledBody, $link, $formButton),
+            'formUrl' => $link,
+            'formButton' => $formButton,
+            'formButtonInBody' => (bool) $buttonInBody,
             'branding' => $branding,
             'logoFile' => MailBranding::absolutePath($logoPath) ?? MailBranding::absolutePath($branding['logo_path']),
             'buttonText' => $buttonText,
@@ -113,5 +123,40 @@ class CampaignMail extends Mailable
             '{date}' => now()->format('d/m/Y'),
             '{app}' => config('app.name'),
         ]);
+    }
+
+    /**
+     * Corps en HTML sûr : le texte est échappé, puis on remplace les marqueurs du formulaire par du HTML.
+     *   {bouton}        -> bouton coloré (libellé = texte du bouton du formulaire)
+     *   {lien:texte}    -> lien souligné « texte » vers le formulaire
+     */
+    public static function bodyHtml(string $filledBody, ?string $url, ?string $label, string $primary): string
+    {
+        $html = nl2br(e($filledBody));
+
+        if ($url) {
+            $safeUrl = e($url);
+            $button = '<a href="'.$safeUrl.'" style="display:inline-block;background:'.e($primary).';color:#ffffff;text-decoration:none;font-weight:bold;font-size:16px;padding:14px 28px;border-radius:8px;">'.e($label ?: 'Cliquez ici').'</a>';
+            $html = str_replace('{bouton}', $button, $html);
+            // {lien:texte libre} -> lien cliquable ; le texte a été échappé avec le reste du corps.
+            $html = preg_replace_callback('/\{lien:([^}]*)\}/u', fn ($m) => '<a href="'.$safeUrl.'" style="color:'.e($primary).';font-weight:bold;">'.trim($m[1]).'</a>', $html);
+        } else {
+            // Pas de formulaire : on retire les marqueurs pour ne pas les laisser visibles.
+            $html = preg_replace('/\{bouton\}|\{lien:[^}]*\}/u', '', $html);
+        }
+
+        return $html;
+    }
+
+    /** Version texte : les marqueurs deviennent « libellé : url ». */
+    public static function bodyText(string $filledBody, ?string $url, ?string $label): string
+    {
+        if ($url) {
+            $text = str_replace('{bouton}', ($label ?: 'Cliquez ici').' : '.$url, $filledBody);
+
+            return preg_replace_callback('/\{lien:([^}]*)\}/u', fn ($m) => trim($m[1]).' : '.$url, $text);
+        }
+
+        return preg_replace('/\{bouton\}|\{lien:[^}]*\}/u', '', $filledBody);
     }
 }

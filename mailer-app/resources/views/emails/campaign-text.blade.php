@@ -7,8 +7,8 @@
 @if($branding['info_lines'])@foreach($branding['info_lines'] as $line){{ $line['label'] ? $line['label'].($line['value'] ? ' : ' : '') : '' }}{!! $line['value'] !!}
 @endforeach
 @endif
-{!! $body !!}
-@if($formUrl)
+{!! $bodyText !!}
+@if($formUrl && ! $formButtonInBody)
 
 {!! $formButton !!} : {{ $formUrl }}
 @endif

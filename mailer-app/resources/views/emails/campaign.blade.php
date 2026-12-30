@@ -63,9 +63,9 @@
                 </td></tr>
             @endif
 
-            <tr><td style="padding:20px 32px 8px;font-size:15px;line-height:1.65;">{!! nl2br(e($body)) !!}</td></tr>
+            <tr><td style="padding:20px 32px 8px;font-size:15px;line-height:1.65;">{!! $bodyHtml !!}</td></tr>
 
-            @if($formUrl)
+            @if($formUrl && ! $formButtonInBody)
                 <tr><td align="center" style="padding:16px 32px 8px;">
                     <a href="{{ $formUrl }}" style="display:inline-block;background:{{ $b['primary'] }};color:#ffffff;text-decoration:none;font-weight:bold;font-size:16px;padding:14px 28px;border-radius:8px;">{{ $formButton }}</a>
                 </td></tr>

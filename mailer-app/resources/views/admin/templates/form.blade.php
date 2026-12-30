@@ -28,7 +28,10 @@
                     <div class="col-12">
                         <label class="form-label">Corps du message</label>
                         <textarea name="body" rows="12" class="form-control" required>{{ old('body', $template->body) }}</textarea>
-                        <div class="form-text">Variables : <code>{email}</code> <code>{date}</code> <code>{app}</code> <code>{lien}</code> (lien personnel vers le formulaire)</div>
+                        <div class="form-text">
+                            Variables : <code>{email}</code> <code>{date}</code> <code>{app}</code> <code>{lien}</code> (adresse du formulaire).<br>
+                            Formulaire : <code>{bouton}</code> place le bouton coloré là où vous l'écrivez, et <code>{lien:cliquez ici}</code> met un lien cliquable « cliquez ici ». Sans <code>{bouton}</code>, le bouton reste ajouté à la fin.
+                        </div>
                     </div>
                 </div>
             </div></div>
